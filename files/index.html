@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lane & Stroke — AI Swim Coach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pool-blue: #1a6fa8;
+      --pool-dark: #0d4a73;
+      --font-display: 'Barlow Condensed', sans-serif;
+      --font-body: 'Barlow', sans-serif;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: #f4f6f9;
+      min-height: 100vh;
+      color: #1a1a1a;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding-bottom: 3rem;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(160deg, #0d4a73 0%, #1a6fa8 55%, #2591c8 100%);
+      padding: 2.2rem 1.5rem 1.8rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0; height: 44px;
+      background: repeating-linear-gradient(90deg,
+        rgba(255,255,255,0.07) 0px, rgba(255,255,255,0.07) 60px,
+        transparent 60px, transparent 80px);
+    }
+    .header-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 3px 11px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+    .header-title {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .header-sub {
+      font-size: 13px;
+      color: rgba(255,255,255,0.65);
+      margin-top: 4px;
+      font-family: var(--font-display);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Content ── */
+    .content { padding: 1.5rem; }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 10px;
+    }
+
+    /* ── Pills ── */
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+    .pill {
+      padding: 7px 17px;
+      border-radius: 20px;
+      border: 1px solid #d0d4da;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: #fff;
+      color: #333;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .pill:hover { border-color: var(--pool-blue); color: var(--pool-blue); }
+    .pill.active { background: var(--pool-blue); border-color: var(--pool-blue); color: #fff; }
+
+    /* ── Frequency grid ── */
+    .freq-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-bottom: 1.25rem; }
+    .freq-btn {
+      aspect-ratio: 1;
+      border-radius: var(--radius-md);
+      border: 1px solid #d0d4da;
+      background: #fff;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #333;
+      transition: all 0.15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 8px 4px;
+      user-select: none;
+    }
+    .freq-btn span { font-size: 10px; font-weight: 500; color: #888; font-family: var(--font-body); }
+    .freq-btn:hover { border-color: var(--pool-blue); }
+    .freq-btn.active { background: var(--pool-blue); border-color: var(--pool-blue); color: #fff; }
+    .freq-btn.active span { color: rgba(255,255,255,0.75); }
+
+    /* ── Event grid ── */
+    .event-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 1.25rem; }
+    .event-card {
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid #d0d4da;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .event-card:hover { border-color: var(--pool-blue); }
+    .event-card.active { border-color: var(--pool-blue); background: #eef5fb; }
+    .event-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: #1a1a1a; }
+    .event-dist { font-size: 12px; color: #777; margin-top: 2px; }
+
+    /* ── Date input ── */
+    .date-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid #d0d4da;
+      background: #fff;
+      color: #1a1a1a;
+      font-family: var(--font-body);
+      font-size: 14px;
+      margin-bottom: 1.25rem;
+      outline: none;
+    }
+    .date-input:focus { border-color: var(--pool-blue); }
+
+    /* ── Week selector ── */
+    .week-selector { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .week-btn {
+      padding: 5px 13px;
+      border-radius: 20px;
+      border: 1px solid #d0d4da;
+      background: #fff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #333;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .week-btn.active { background: var(--pool-blue); border-color: var(--pool-blue); color: #fff; }
+    .week-btn.taper { border-color: #9f98eb; color: #534ab7; }
+    .week-btn.taper.active { background: #534ab7; border-color: #534ab7; color: #fff; }
+
+    /* ── Generate button ── */
+    .generate-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #1a6fa8, #0d4a73);
+      border: none;
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-top: 0.5rem;
+    }
+    .generate-btn:hover { opacity: 0.92; }
+    .generate-btn:active { transform: scale(0.99); }
+    .generate-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* ── Workout output ── */
+    .workout-output {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      border: 1px solid #dde2e8;
+      overflow: hidden;
+      margin-top: 1.75rem;
+      animation: fadeUp 0.3s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .workout-header {
+      background: linear-gradient(135deg, #0d4a73, #1a6fa8);
+      padding: 1.1rem 1.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .workout-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .workout-meta { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 3px; }
+    .workout-stats { display: flex; gap: 6px; flex-shrink: 0; }
+    .stat-pill {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .workout-body { padding: 1rem 1.35rem; }
+
+    .phase-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--pool-blue);
+      margin: 1rem 0 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #eaeef2;
+    }
+    .phase-label:first-child { margin-top: 0; }
+
+    .set-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+    .set-row:last-child { border-bottom: none; }
+
+    .set-num {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      color: #aaa;
+      min-width: 20px;
+      padding-top: 2px;
+    }
+    .set-info { flex: 1; }
+    .set-main { font-family: var(--font-display); font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .set-detail { font-size: 12px; color: #666; margin-top: 3px; line-height: 1.4; }
+
+    .set-badge {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-warm  { background: #faeeda; color: #854f0b; }
+    .badge-main  { background: #e6f1fb; color: #185fa5; }
+    .badge-speed { background: #fcebeb; color: #a32d2d; }
+    .badge-cool  { background: #eaf3de; color: #3b6d11; }
+    .badge-drill { background: #fbeaf0; color: #993556; }
+
+    .taper-notice {
+      background: #f0effe;
+      border: 1px solid #afa9ec;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 1rem;
+      font-size: 13px;
+      color: #333;
+    }
+    .taper-notice strong {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #534ab7;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .loading-state {
+      padding: 2.5rem 2rem;
+      text-align: center;
+      color: #888;
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 1px;
+    }
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.4s steps(3, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: '.'; }
+      33%  { content: '..'; }
+      66%  { content: '...'; }
+      100% { content: ''; }
+    }
+
+    .error-msg {
+      background: #fff0f0;
+      border: 1px solid #f7c1c1;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      color: #a32d2d;
+      font-size: 13px;
+      margin-top: 1.25rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .event-grid { grid-template-columns: 1fr; }
+      .workout-header { flex-direction: column; }
+      .workout-stats { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-badge">AI Swim Coach</div>
+    <div class="header-title">Lane &amp; Stroke</div>
+    <div class="header-sub">Personalised training, every session</div>
+  </div>
+
+  <div class="content">
+
+    <div class="section-title">Your ability level</div>
+    <div class="pill-group" id="level-group">
+      <div class="pill active" data-val="beginner"     onclick="selectPill(this,'level-group','level')">Beginner</div>
+      <div class="pill"        data-val="intermediate" onclick="selectPill(this,'level-group','level')">Intermediate</div>
+      <div class="pill"        data-val="advanced"     onclick="selectPill(this,'level-group','level')">Advanced</div>
+    </div>
+
+    <div class="section-title">Sessions per week</div>
+    <div class="freq-grid" id="freq-group">
+      <div class="freq-btn"        data-val="1" onclick="selectFreq(this)">1<span>/ week</span></div>
+      <div class="freq-btn active" data-val="2" onclick="selectFreq(this)">2<span>/ week</span></div>
+      <div class="freq-btn"        data-val="3" onclick="selectFreq(this)">3<span>/ week</span></div>
+      <div class="freq-btn"        data-val="4" onclick="selectFreq(this)">4<span>/ week</span></div>
+      <div class="freq-btn"        data-val="5" onclick="selectFreq(this)">5<span>/ week</span></div>
+    </div>
+
+    <div class="section-title">Goal event (optional)</div>
+    <div class="event-grid" id="event-group">
+      <div class="event-card active" data-val="none"              onclick="selectEvent(this)"><div class="event-name">No race goal</div><div class="event-dist">General fitness</div></div>
+      <div class="event-card"        data-val="50m freestyle"     onclick="selectEvent(this)"><div class="event-name">50m Freestyle</div><div class="event-dist">Sprint</div></div>
+      <div class="event-card"        data-val="100m freestyle"    onclick="selectEvent(this)"><div class="event-name">100m Freestyle</div><div class="event-dist">Short sprint</div></div>
+      <div class="event-card"        data-val="200m freestyle"    onclick="selectEvent(this)"><div class="event-name">200m Freestyle</div><div class="event-dist">Middle distance</div></div>
+      <div class="event-card"        data-val="400m freestyle"    onclick="selectEvent(this)"><div class="event-name">400m Freestyle</div><div class="event-dist">Distance</div></div>
+      <div class="event-card"        data-val="1500m freestyle"   onclick="selectEvent(this)"><div class="event-name">1500m Freestyle</div><div class="event-dist">Open water / long distance</div></div>
+      <div class="event-card"        data-val="100m backstroke"   onclick="selectEvent(this)"><div class="event-name">100m Backstroke</div><div class="event-dist">Stroke event</div></div>
+      <div class="event-card"        data-val="100m butterfly"    onclick="selectEvent(this)"><div class="event-name">100m Butterfly</div><div class="event-dist">Stroke event</div></div>
+      <div class="event-card"        data-val="100m breaststroke" onclick="selectEvent(this)"><div class="event-name">100m Breaststroke</div><div class="event-dist">Stroke event</div></div>
+      <div class="event-card"        data-val="200m IM"           onclick="selectEvent(this)"><div class="event-name">200m IM</div><div class="event-dist">Individual medley</div></div>
+    </div>
+
+    <div id="race-date-wrapper" style="display:none;">
+      <div class="section-title">Race date</div>
+      <input type="date" class="date-input" id="race-date" />
+    </div>
+
+    <div id="week-wrapper" style="display:none;">
+      <div class="section-title">Training week</div>
+      <div class="week-selector" id="week-selector"></div>
+    </div>
+
+    <div class="section-title">Session type</div>
+    <div class="pill-group" id="session-group">
+      <div class="pill active" data-val="aerobic base"      onclick="selectPill(this,'session-group','session')">Aerobic base</div>
+      <div class="pill"        data-val="speed & sprint"    onclick="selectPill(this,'session-group','session')">Speed &amp; sprint</div>
+      <div class="pill"        data-val="technique & drills" onclick="selectPill(this,'session-group','session')">Technique &amp; drills</div>
+      <div class="pill"        data-val="race pace"         onclick="selectPill(this,'session-group','session')">Race pace</div>
+    </div>
+
+    <button class="generate-btn" id="gen-btn" onclick="generateWorkout()">Generate Today's Workout</button>
+
+    <div id="output-area"></div>
+
+  </div>
+</div>
+
+<script>
+  const state = {
+    level: 'beginner',
+    freq: 2,
+    event: 'none',
+    raceDate: null,
+    session: 'aerobic base',
+    week: 1,
+    totalWeeks: 0,
+    isTaper: false,
+  };
+
+  function selectPill(el, groupId, key) {
+    document.querySelectorAll('#' + groupId + ' .pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    state[key] = el.dataset.val;
+  }
+
+  function selectFreq(el) {
+    document.querySelectorAll('#freq-group .freq-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    state.freq = parseInt(el.dataset.val);
+  }
+
+  function selectEvent(el) {
+    document.querySelectorAll('#event-group .event-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    state.event = el.dataset.val;
+    const hasEvent = state.event !== 'none';
+    document.getElementById('race-date-wrapper').style.display = hasEvent ? 'block' : 'none';
+    if (!hasEvent) {
+      document.getElementById('week-wrapper').style.display = 'none';
+      state.raceDate = null;
+      state.totalWeeks = 0;
+    }
+    updateWeeks();
+  }
+
+  document.getElementById('race-date').addEventListener('change', function () {
+    state.raceDate = this.value;
+    updateWeeks();
+  });
+
+  function updateWeeks() {
+    if (!state.raceDate || state.event === 'none') return;
+    const today = new Date();
+    const race  = new Date(state.raceDate);
+    const diffDays = Math.ceil((race - today) / 86400000);
+    const weeks = Math.max(1, Math.ceil(diffDays / 7));
+    state.totalWeeks = weeks;
+
+    const taperStart = Math.max(weeks - 2, 1);
+    const sel = document.getElementById('week-selector');
+    sel.innerHTML = '';
+
+    for (let w = 1; w <= Math.min(weeks, 16); w++) {
+      const isTaper = w >= taperStart && weeks > 3;
+      const btn = document.createElement('div');
+      btn.className = 'week-btn' + (isTaper ? ' taper' : '') + (w === 1 ? ' active' : '');
+      btn.textContent = isTaper ? 'Wk ' + w + ' ↓' : 'Wk ' + w;
+      btn.title = isTaper ? 'Taper week — reduced volume' : 'Training week ' + w;
+      btn.dataset.week = w;
+      btn.dataset.taper = isTaper ? '1' : '0';
+      btn.onclick = function () {
+        document.querySelectorAll('#week-selector .week-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        state.week   = parseInt(this.dataset.week);
+        state.isTaper = this.dataset.taper === '1';
+      };
+      sel.appendChild(btn);
+    }
+
+    state.week    = 1;
+    state.isTaper = false;
+    document.getElementById('week-wrapper').style.display = 'block';
+  }
+
+  async function generateWorkout() {
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+
+    const area = document.getElementById('output-area');
+    area.innerHTML = '<div class="workout-output"><div class="loading-state">Coach is planning your session<span class="loading-dots"></span></div></div>';
+
+    try {
+      const response = await fetch('/api/workout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          level:      state.level,
+          freq:       state.freq,
+          event:      state.event,
+          session:    state.session,
+          week:       state.week,
+          totalWeeks: state.totalWeeks,
+          isTaper:    state.isTaper,
+        }),
+      });
+
+      if (!response.ok) throw new Error('API error ' + response.status);
+
+      const workout = await response.json();
+      renderWorkout(workout);
+    } catch (err) {
+      console.error(err);
+      area.innerHTML = '<div class="error-msg">Unable to generate workout — please check your connection and try again.</div>';
+    }
+
+    btn.disabled = false;
+    btn.textContent = "Generate Today's Workout";
+  }
+
+  const badgeMap = {
+    'Warm-up':  'badge-warm',
+    'Main Set': 'badge-main',
+    'Speed Set':'badge-speed',
+    'Cool-down':'badge-cool',
+    'Drill Set':'badge-drill',
+  };
+
+  function renderWorkout(w) {
+    const isTaperWeek = state.isTaper || w.isTaper;
+
+    let taperHtml = '';
+    if (isTaperWeek && w.taperNote) {
+      taperHtml = `<div class="taper-notice"><strong>Taper week</strong>${w.taperNote}</div>`;
+    }
+
+    // Group sets by phase, preserving order
+    const phaseOrder = [];
+    const phases = {};
+    w.sets.forEach((s, i) => {
+      if (!phases[s.phase]) { phases[s.phase] = []; phaseOrder.push(s.phase); }
+      phases[s.phase].push({ ...s, idx: i + 1 });
+    });
+
+    let setsHtml = '';
+    phaseOrder.forEach(phase => {
+      setsHtml += `<div class="phase-label">${phase}</div>`;
+      phases[phase].forEach(s => {
+        const desc = s.reps > 1
+          ? `${s.reps} &times; ${s.distance}m ${s.stroke}`
+          : `${s.distance}m ${s.stroke}`;
+        const badge = badgeMap[phase] || 'badge-main';
+        setsHtml += `
+          <div class="set-row">
+            <div class="set-num">${s.idx}</div>
+            <div class="set-info">
+              <div class="set-main">${desc}</div>
+              <div class="set-detail">${s.notes} &mdash; rest ${s.rest}</div>
+            </div>
+            <div class="set-badge ${badge}">${s.effort}</div>
+          </div>`;
+      });
+    });
+
+    const lvlLabel = state.level.charAt(0).toUpperCase() + state.level.slice(1);
+    document.getElementById('output-area').innerHTML = `
+      <div class="workout-output">
+        <div class="workout-header">
+          <div>
+            <div class="workout-title">${w.title}</div>
+            <div class="workout-meta">${lvlLabel} &middot; ${state.session} &middot; ${state.freq}&times;/week${state.event !== 'none' ? ' &middot; Goal: ' + state.event : ''}</div>
+          </div>
+          <div class="workout-stats">
+            <div class="stat-pill">${w.totalDistance}m</div>
+            <div class="stat-pill">${w.duration} min</div>
+            <div class="stat-pill">${w.intensity}</div>
+          </div>
+        </div>
+        <div class="workout-body">
+          ${taperHtml}
+          ${setsHtml}
+        </div>
+      </div>`;
+  }
+</script>
+</body>
+</html>
